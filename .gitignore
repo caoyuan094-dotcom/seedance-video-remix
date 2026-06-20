@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Local env and secrets
+.env
+.env.local
+.env.*.local
+
+# Vercel local project binding
+.vercel/
+
+# Runtime outputs and generated media
+outputs/
+*.mp4
+*.mov
+*.webm
+*.zip
+*.dmg
+
+# OS/editor files
+.DS_Store
+*.log
+
+# Local browser/test caches
+.playwright-cli/
+playwright-report/
+test-results/
+
+# Unrelated local experiments
+weclaw/
+cad_workflow/
+xiumi_*/
+xiumi_*_raw.html
+xiumi_*_data.json
+招聘海报_*.png
+meeting-recorder-tencent-cloud.zip
+scripts/
+start_weclaw.sh
+启动WeClaw.command
+商品视频复刻生成器_PRD.md

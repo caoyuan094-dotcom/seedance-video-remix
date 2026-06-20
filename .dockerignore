@@ -1,0 +1,12 @@
+node_modules
+.next
+.env.local
+.env.production
+.DS_Store
+npm-debug.log
+outputs
+Marvis.dmg
+marvis_1.0.10043_arm64.dmg
+*.png
+*.zip
+*.dmg

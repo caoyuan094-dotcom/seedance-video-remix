@@ -1,0 +1,15 @@
+.env.local
+.env.production
+.next
+node_modules
+outputs
+cad_workflow
+scripts
+Dockerfile
+docker-compose.yml
+DEPLOY_TENCENT_CLOUD.md
+Marvis.dmg
+marvis_1.0.10043_arm64.dmg
+*.png
+.DS_Store
+npm-debug.log

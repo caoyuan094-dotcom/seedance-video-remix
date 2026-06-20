@@ -1,0 +1,28 @@
+{
+  "functions": {
+    "app/api/generate/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/reverse-prompt/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/image-prompts/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/nine-grid-image/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/proxy-video/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/merge-videos/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/split-video/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/status/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}

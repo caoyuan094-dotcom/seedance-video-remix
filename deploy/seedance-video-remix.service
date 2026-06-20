@@ -1,0 +1,19 @@
+[Unit]
+Description=Seedance Video Remix Workbench
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/seedance-video-remix
+Environment=NODE_ENV=production
+Environment=HOSTNAME=0.0.0.0
+Environment=PORT=3012
+EnvironmentFile=/opt/seedance-video-remix/.env.production
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

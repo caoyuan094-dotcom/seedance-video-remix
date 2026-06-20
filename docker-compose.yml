@@ -1,0 +1,10 @@
+services:
+  seedance-video-remix:
+    build: .
+    container_name: seedance-video-remix
+    restart: unless-stopped
+    env_file:
+      - path: .env.production
+        required: false
+    ports:
+      - "3012:3012"

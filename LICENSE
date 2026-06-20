@@ -1,0 +1,24 @@
+Business Source License 1.1
+
+Licensor: Project owner
+Licensed Work: Seedance Video Remix Workbench
+
+Additional Use Grant:
+You may use, copy, modify, and run this software for personal evaluation,
+learning, and non-commercial testing.
+
+Commercial Use Restriction:
+Production use, SaaS deployment, paid client delivery, resale, white-label
+distribution, managed hosting, or integration into a commercial workflow is not
+permitted without a separate commercial license from the Licensor.
+
+Paid Support:
+Installation, model-provider configuration, deployment, video workflow
+customization, and troubleshooting are not included in the free license. Contact
+the Licensor for paid setup and support.
+
+Change Date: 2030-01-01
+Change License: MIT
+
+For the full Business Source License 1.1 text, see:
+https://mariadb.com/bsl11/
