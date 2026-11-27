@@ -23,3 +23,7 @@ Vercel 请求体大小有限，已将图片压缩至800px、视频抽帧640px；
 ## 本地启动
 
 `npm ci` 后 `npm run dev`（127.0.0.1:3012）。服务端变量写 `.env.local`，不会提交仓库。生产部署前需配置 GrsAI 密钥，真实付费验证单独执行。
+
+## BYY 快速视频服务
+
+设置 Vercel server-only env `BYY_API_KEY`；可选 `BYY_BASE_URL=https://byy.jj.link`。生成使用原生 `/api/open/v1/generations`，参考产品图先导入资产，创建时用 `Idempotency-Key` 幂等；指定 `route_goal: fast`。任务用 `/api/open/v1/generations/{id}` 轮询。只对用户选择的 BYY 测速提交，不自动双发到多个供应商。模型列表和积分价格实时来自 BYY `/models`。
