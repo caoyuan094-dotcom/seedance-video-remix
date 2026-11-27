@@ -1473,3 +1473,5 @@ code {
     width: 100%;
   }
 }
+
+.progressFill.indeterminate{width:35%!important;animation:grsai-wait 1.6s ease-in-out infinite}@keyframes grsai-wait{from{transform:translateX(-110%)}to{transform:translateX(390%)}}@media(prefers-reduced-motion:reduce){.progressFill.indeterminate{animation:none}}

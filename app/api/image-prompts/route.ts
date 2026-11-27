@@ -16,9 +16,9 @@ type ImagePromptInput = {
   language?: "zh" | "en";
 };
 
-const apiKey = process.env.LLM_API_KEY || "";
-const baseUrl = process.env.LLM_BASE_URL || "https://yunwu.ai/v1";
-const model = process.env.LLM_IMAGE_PROMPT_MODEL || process.env.LLM_FRAME_ANALYSIS_MODEL || process.env.LLM_VIDEO_ANALYSIS_MODEL || "gemini-2.5-pro-all";
+const apiKey = process.env.GRSAI_API_KEY || "";
+const baseUrl = (process.env.GRSAI_BASE_URL || "https://grsaiapi.com")+"/v1";
+const model = process.env.LLM_IMAGE_PROMPT_MODEL || process.env.LLM_FRAME_ANALYSIS_MODEL || process.env.LLM_VIDEO_ANALYSIS_MODEL || (process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash");
 
 export async function POST(request: Request) {
   try {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "请先填写核心卖点。" }, { status: 400 });
     }
     if (!apiKey) {
-      return NextResponse.json({ error: "未配置 LLM_API_KEY，无法调用 Gemini 自动写提示词。" }, { status: 500 });
+      return NextResponse.json({ error: "未配置 GRSAI_API_KEY，无法调用 Gemini 自动写提示词。" }, { status: 500 });
     }
 
     const content: Array<Record<string, unknown>> = [

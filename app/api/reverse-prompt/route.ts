@@ -30,10 +30,10 @@ type ReversePromptInput = {
   language?: "zh" | "en";
 };
 
-const apiKey = process.env.LLM_API_KEY || "";
-const baseUrl = process.env.LLM_BASE_URL || "https://yunwu.ai/v1";
-const videoModel = process.env.LLM_VIDEO_ANALYSIS_MODEL || "gemini-2.5-pro-all";
-const frameModel = process.env.LLM_FRAME_ANALYSIS_MODEL || process.env.LLM_VIDEO_ANALYSIS_MODEL || process.env.LLM_CHAT_MODEL || "gemini-2.5-pro-all";
+const apiKey = process.env.GRSAI_API_KEY || "";
+const baseUrl = (process.env.GRSAI_BASE_URL || "https://grsaiapi.com")+"/v1";
+const videoModel = process.env.LLM_VIDEO_ANALYSIS_MODEL || (process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash");
+const frameModel = process.env.LLM_FRAME_ANALYSIS_MODEL || process.env.LLM_VIDEO_ANALYSIS_MODEL || process.env.LLM_CHAT_MODEL || (process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash");
 
 export async function POST(request: Request) {
   try {
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     }
 
     if (!apiKey) {
-      return NextResponse.json({ prompt: buildFallbackPrompt(input), provider: "local-fallback" });
+      return NextResponse.json({error:"请配置 GRSAI_API_KEY"},{status:428});
     }
 
     const videoPrompt = buildInstruction(input);
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     }
 
     let videoWarning = "";
-    if (videoContent.length > 1) {
+    if (false && videoContent.length > 1) {
       const videoResult = await callChatCompletions(videoModel, videoContent);
       if (videoResult.ok && videoResult.prompt) {
         return NextResponse.json({

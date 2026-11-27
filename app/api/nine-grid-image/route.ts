@@ -1,3 +1,4 @@
+import { upstream } from "@/lib/grsai-core.mjs";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -16,200 +17,21 @@ type NineGridInput = {
   aspectRatio?: "9:16" | "1:1" | "16:9";
 };
 
-const apiKey = process.env.LLM_API_KEY || "";
-const baseUrl = process.env.LLM_IMAGE_BASE_URL || process.env.LLM_BASE_URL || "https://yunwu.ai/v1";
-const model = process.env.LLM_NINE_GRID_IMAGE_MODEL || "gemini-3.1-flash-image-preview";
-const chatImageModel = process.env.LLM_NINE_GRID_CHAT_IMAGE_MODEL || model;
-const uploadUrl = process.env.LLM_FILE_UPLOAD_URL || "";
-const requestTimeoutMs = Number(process.env.LLM_NINE_GRID_REQUEST_TIMEOUT_MS || 45000);
-const pollTimeoutMs = Number(process.env.LLM_NINE_GRID_POLL_TIMEOUT_MS || 60000);
-
+const requestTimeoutMs=45000;
+const model = process.env.GRSAI_IMAGE_MODEL || "nano-banana-2";
 export async function POST(request: Request) {
-  try {
-    const input = (await request.json()) as NineGridInput;
-    const productImages = getInputImages(input);
-    if (!productImages.length) {
-      return NextResponse.json({ error: "请先上传产品图。" }, { status: 400 });
-    }
-    if (!input.productName?.trim()) {
-      return NextResponse.json({ error: "请先填写商品名称。" }, { status: 400 });
-    }
-    if (!apiKey) {
-      return NextResponse.json({ error: "未配置 LLM_API_KEY，无法调用云雾 Nano Banana Pro 生图。" }, { status: 500 });
-    }
-
-    const imageUrls = uploadUrl
-      ? await Promise.all(productImages.map((image) => uploadReferenceImage(image)))
-      : productImages.map((image) => image.dataUrl);
-    const prompt = buildNineGridImagePrompt(input);
-    const submitResponse = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/images/generations`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model,
-        prompt,
-        size: input.aspectRatio || "1:1",
-        quality: process.env.LLM_NINE_GRID_IMAGE_QUALITY || "2K",
-        image_urls: imageUrls
-      })
-    });
-
-    const submitRaw = await safeJson(submitResponse);
-    if (!submitResponse.ok) {
-      const message = readError(submitRaw, "九宫格图片任务提交失败。");
-      if (shouldFallbackToChatImage(message)) {
-        return await generateWithChatCompletions(input, imageUrls, prompt, submitRaw);
-      }
-      return NextResponse.json({ error: readError(submitRaw, "九宫格图片任务提交失败。"), raw: submitRaw }, { status: 500 });
-    }
-
-    const taskId = extractTaskId(submitRaw);
-    const task = taskId ? await waitForImageTask(taskId) : submitRaw;
-    const resultUrl = extractImageUrl(task) || extractImageUrl(submitRaw);
-    if (!resultUrl) {
-      return NextResponse.json({ error: "生图任务完成但没有返回图片地址。", taskId, raw: task }, { status: 500 });
-    }
-
-    const dataUrl = await fetchImageAsDataUrl(resultUrl);
-    return NextResponse.json({
-      image: {
-        name: `nine-grid-${Date.now()}.png`,
-        mimeType: dataUrl.mimeType,
-        dataUrl: dataUrl.dataUrl,
-        url: resultUrl
-      },
-      taskId,
-      model,
-      prompt,
-      raw: task
-    });
-  } catch (error) {
-    console.error("[api/nine-grid-image] failed", error);
-    const message = formatNineGridError(error);
-    return NextResponse.json(
-      { error: message },
-      { status: 500 }
-    );
-  }
+ try {
+ const input=await request.json() as NineGridInput;
+ const images=getInputImages(input);if(!images.length||!input.productName?.trim())throw Error("请上传产品图并填写商品名称");
+ const raw=await upstream({key:process.env.GRSAI_API_KEY||"",base:process.env.GRSAI_BASE_URL||"https://grsaiapi.com"},"/v1/api/generate",{model,prompt:buildNineGridImagePrompt(input),images:images.map(i=>i.dataUrl),aspectRatio:input.aspectRatio||"1:1",imageSize:"2K",replyType:"json"});
+ const url=raw.results?.[0]?.url;if(!url)throw Error("未返回九宫格图片；请核对 GrsAI 后台任务");
+ const image=await fetchImageAsDataUrl(url);
+ return NextResponse.json({image:{name:"nine-grid.png",mimeType:image.mimeType,dataUrl:image.dataUrl,url},taskId:raw.id,model,raw});
+ }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"九宫格生成失败"},{status:400})}
 }
 
 function getInputImages(input: NineGridInput) {
   return (input.productImages?.length ? input.productImages : input.productImage ? [input.productImage] : []).filter((image) => image?.dataUrl).slice(0, 4);
-}
-
-async function generateWithChatCompletions(input: NineGridInput, imageUrls: string[], prompt: string, previousRaw: unknown) {
-  const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: chatImageModel,
-      temperature: 0.2,
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: [
-                prompt,
-                "",
-                "请直接生成一张图片作为最终输出，不要只返回文字说明。",
-                "如果接口支持图片输出，请返回图片 URL 或 base64 图片。"
-              ].join("\n")
-            },
-            ...imageUrls.map((imageUrl) => ({
-              type: "image_url",
-              image_url: { url: imageUrl }
-            }))
-          ]
-        }
-      ]
-    })
-  });
-
-  const raw = await safeJson(response);
-  if (!response.ok) {
-    return NextResponse.json(
-      { error: readError(raw, "云雾 chat/completions 九宫格生图失败。"), raw, previousRaw },
-      { status: 500 }
-    );
-  }
-
-  const image = extractImageFromAny(raw);
-  if (!image) {
-    return NextResponse.json(
-      {
-        error: `云雾 ${chatImageModel} 返回成功，但没有返回图片。可能该分组只支持文字/分析，不支持生图。`,
-        raw,
-        previousRaw
-      },
-      { status: 500 }
-    );
-  }
-
-  const dataUrl = image.startsWith("data:")
-    ? { dataUrl: image, mimeType: image.match(/^data:([^;]+)/)?.[1] || "image/png" }
-    : await fetchImageAsDataUrl(image);
-
-  return NextResponse.json({
-    image: {
-      name: `nine-grid-${Date.now()}.png`,
-      mimeType: dataUrl.mimeType,
-      dataUrl: dataUrl.dataUrl,
-      url: image.startsWith("data:") ? "" : image
-    },
-    taskId: "",
-    model: chatImageModel,
-    prompt,
-    raw,
-    previousRaw
-  });
-}
-
-async function uploadReferenceImage(image: ProductImage) {
-  const { bytes, mimeType } = dataUrlToBuffer(image.dataUrl, image.mimeType);
-  const form = new FormData();
-  form.append("file", new Blob([bytes], { type: mimeType }), image.name || "product.webp");
-  const response = await fetchWithTimeout(uploadUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: form
-  });
-  const raw = await safeJson(response);
-  if (!response.ok) throw new Error(readError(raw, "参考图上传失败。"));
-  const url = extractUploadUrl(raw);
-  if (!url) throw new Error("参考图上传成功但没有返回 file_url/download_url。");
-  return url;
-}
-
-async function waitForImageTask(taskId: string) {
-  const taskUrl = `${baseUrl.replace(/\/$/, "")}/tasks/${encodeURIComponent(taskId)}`;
-  let lastRaw: unknown = null;
-  const startedAt = Date.now();
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    if (Date.now() - startedAt > pollTimeoutMs) break;
-    await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 1200 : 2500));
-    const response = await fetchWithTimeout(taskUrl, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`
-      }
-    }, Math.min(12000, requestTimeoutMs));
-    const raw = await safeJson(response);
-    lastRaw = raw;
-    if (!response.ok) continue;
-    const status = extractStatus(raw);
-    if (status === "completed" || status === "succeeded") return raw;
-    if (status === "failed") throw new Error(readError(raw, "九宫格图片生成失败。"));
-  }
-  throw new Error(`九宫格图片生成超时。云雾生图任务超过 ${Math.round(pollTimeoutMs / 1000)} 秒仍未返回图片，请重新点击“生成九宫格”。任务ID：${taskId}，最后状态：${JSON.stringify(lastRaw).slice(0, 300)}`);
 }
 
 function buildNineGridImagePrompt(input: NineGridInput) {

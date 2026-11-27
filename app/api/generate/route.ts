@@ -40,7 +40,7 @@ function formatApiError(error: unknown, fallback: string) {
   const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
   const combined = `${message} ${cause}`;
   if (/ECONNRESET|fetch failed|TLS connection|socket disconnected|aborted|timeout/i.test(combined)) {
-    return "连接 Apimart/Seedance 上游失败或超时。通常是上游网络抖动、代理不稳定、图片上传连接被断开。请直接重试一次；如果连续失败，先换供应商或稍后再试。";
+    return "GrsAI 提交连接失败或超时；提交结果可能未知，请先核对服务商任务记录，避免重复扣费。";
   }
   return message || fallback;
 }

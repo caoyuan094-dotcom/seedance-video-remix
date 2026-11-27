@@ -1,3 +1,4 @@
+import { videoPayload, upstream } from "./grsai-core.mjs";
 import { fetch as undiciFetch, ProxyAgent, type RequestInit as UndiciRequestInit } from "undici";
 import sharp from "sharp";
 
@@ -51,7 +52,7 @@ export type GenerateVideoInput = {
   language: "zh" | "en";
 };
 
-export type VideoProvider = "moyu" | "apimart";
+export type VideoProvider = "moyu" | "apimart" | "grsai-h3" | "grsai-wan";
 
 export type SeedanceSubmitResult = {
   taskId: string;
@@ -80,6 +81,8 @@ type ProviderConfig = {
 };
 
 const providerConfigs: Record<VideoProvider, ProviderConfig> = {
+  "grsai-h3": {key:"grsai-h3",label:"GrsAI MiniMax H3",apiKey:process.env.GRSAI_API_KEY||"",submitUrl:(process.env.GRSAI_BASE_URL||"https://grsaiapi.com")+"/v1/api/generate",pollBase:(process.env.GRSAI_BASE_URL||"https://grsaiapi.com")+"/v1/api/result",model:"minimax-h3"},
+  "grsai-wan": {key:"grsai-wan",label:"GrsAI Wan-3.0",apiKey:process.env.GRSAI_API_KEY||"",submitUrl:(process.env.GRSAI_BASE_URL||"https://grsaiapi.com")+"/v1/api/generate",pollBase:(process.env.GRSAI_BASE_URL||"https://grsaiapi.com")+"/v1/api/result",model:"wan-3.0"},
   moyu: {
     key: "moyu",
     label: "魔芋 Seedance",
@@ -98,12 +101,12 @@ const providerConfigs: Record<VideoProvider, ProviderConfig> = {
   }
 };
 
-const defaultProvider: VideoProvider = (process.env.DEFAULT_VIDEO_PROVIDER as VideoProvider) || "moyu";
+const defaultProvider: VideoProvider = (process.env.DEFAULT_VIDEO_PROVIDER as VideoProvider) || "grsai-h3";
 const videoApiProxy = process.env.VIDEO_API_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.ALL_PROXY || "";
 const proxyAgent = videoApiProxy ? new ProxyAgent(videoApiProxy) : undefined;
 
 export function getSeedanceConfigState() {
-  const providers = Object.values(providerConfigs).map((config) => ({
+  const providers = Object.values(providerConfigs).filter(c=>c.key.startsWith("grsai")).map((config) => ({
     key: config.key,
     label: config.label,
     configured: Boolean(config.apiKey && config.submitUrl && config.pollBase),
@@ -122,6 +125,12 @@ export function getSeedanceConfigState() {
 export async function submitSeedanceTask(input: GenerateVideoInput): Promise<SeedanceSubmitResult> {
   const provider = getProviderConfig(input.videoProvider);
   assertConfigured(provider);
+  if(provider.key.startsWith("grsai")) {
+    const payload=videoPayload({model:provider.model,prompt:buildPrompt(input,input.productImages.length),ratio:input.aspectRatio,resolution:"480p",duration:input.duration,images:input.productImages.map(i=>i.dataUrl)});
+    const raw=await upstream({key:provider.apiKey,base:process.env.GRSAI_BASE_URL||"https://grsaiapi.com"},"/v1/api/generate",payload);
+    if(!raw.id)throw Error("GrsAI 未返回任务ID，请核对后台，勿盲目重试");
+    return {taskId:raw.id,provider:provider.key,raw};
+  }
 
   const referenceFrames =
     input.referenceMode === "upload"
@@ -169,6 +178,11 @@ export async function getSeedanceTaskStatus(taskId: string, videoProvider?: Vide
   const provider = getProviderConfig(videoProvider);
   assertConfigured(provider);
 
+  if(provider.key.startsWith("grsai")) {
+    const raw=await upstream({key:provider.apiKey,base:process.env.GRSAI_BASE_URL||"https://grsaiapi.com"},"/v1/api/result?id="+encodeURIComponent(taskId));
+    const statuses:Record<string,SeedanceStatusResult["status"]>={pending:"queued",queued:"queued",running:"running",processing:"running",succeeded:"succeeded",failed:"failed"};
+    return {status:statuses[raw.status]||"unknown",progress:raw.status==="succeeded"?100:undefined,videoUrl:raw.results?.[0]?.url,error:typeof raw.error==="string"?raw.error:undefined,raw};
+  }
   const candidates = buildStatusCandidates(provider, taskId);
   let lastError = "";
 
