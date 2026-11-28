@@ -15,7 +15,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "视频地址协议无效。" }, { status: 400 });
     }
 
-    const upstream = await fetch(parsed.toString(), { cache: "no-store" });
+    const range=request.headers.get("range");
+    const upstream = await fetch(parsed.toString(), { cache: "no-store", headers:range?{Range:range}:{},signal:AbortSignal.timeout(45000) });
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json(
         { error: `视频源无法访问：HTTP ${upstream.status}` },
@@ -24,10 +25,13 @@ export async function GET(request: Request) {
     }
 
     return new Response(upstream.body, {
-      status: 200,
+      status: upstream.status,
       headers: {
         "Content-Type": upstream.headers.get("content-type") || "video/mp4",
-        "Cache-Control": "no-store"
+        "Cache-Control": "no-store",
+        "Accept-Ranges": upstream.headers.get("accept-ranges")||"bytes",
+        ...(upstream.headers.get("content-range")?{"Content-Range":upstream.headers.get("content-range")!}:{}),
+        ...(upstream.headers.get("content-length")?{"Content-Length":upstream.headers.get("content-length")!}:{})
       }
     });
   } catch (error) {
