@@ -32,8 +32,8 @@ type ReversePromptInput = {
 
 const apiKey = process.env.GRSAI_API_KEY || "";
 const baseUrl = (process.env.GRSAI_BASE_URL || "https://grsaiapi.com")+"/v1";
-const videoModel = process.env.LLM_VIDEO_ANALYSIS_MODEL || (process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash");
-const frameModel = process.env.LLM_FRAME_ANALYSIS_MODEL || process.env.LLM_VIDEO_ANALYSIS_MODEL || process.env.LLM_CHAT_MODEL || (process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash");
+const videoModel = process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash";
+const frameModel = process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash";
 
 export async function POST(request: Request) {
   try {

@@ -18,7 +18,7 @@ type ImagePromptInput = {
 
 const apiKey = process.env.GRSAI_API_KEY || "";
 const baseUrl = (process.env.GRSAI_BASE_URL || "https://grsaiapi.com")+"/v1";
-const model = process.env.LLM_IMAGE_PROMPT_MODEL || process.env.LLM_FRAME_ANALYSIS_MODEL || process.env.LLM_VIDEO_ANALYSIS_MODEL || (process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash");
+const model = process.env.GRSAI_TEXT_MODEL || "gemini-2.5-flash";
 
 export async function POST(request: Request) {
   try {

@@ -27,3 +27,5 @@ Vercel 请求体大小有限，已将图片压缩至800px、视频抽帧640px；
 ## BYY 快速视频服务
 
 设置 Vercel server-only env `BYY_API_KEY`；可选 `BYY_BASE_URL=https://byy.jj.link`。生成使用原生 `/api/open/v1/generations`，参考产品图先导入资产，创建时用 `Idempotency-Key` 幂等；指定 `route_goal: fast`。任务用 `/api/open/v1/generations/{id}` 轮询。只对用户选择的 BYY 测速提交，不自动双发到多个供应商。模型列表和积分价格实时来自 BYY `/models`。
+
+旧版四个高级功能已统一使用 GRSAI_TEXT_MODEL，忽略旧的 LLM_*_MODEL 环境变量，避免历史 gemini-2.5-pro-all 导致 model not found。
