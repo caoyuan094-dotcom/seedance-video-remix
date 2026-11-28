@@ -126,7 +126,7 @@ export async function submitSeedanceTask(input: GenerateVideoInput): Promise<See
   const provider = getProviderConfig(input.videoProvider);
   assertConfigured(provider);
   if(provider.key.startsWith("grsai")) {
-    const payload=videoPayload({model:provider.model,prompt:buildPrompt(input,input.productImages.length),ratio:input.aspectRatio,resolution:"480p",duration:input.duration,images:input.productImages.map(i=>i.dataUrl)});
+    const payload=videoPayload({model:provider.model,prompt:buildPrompt(input,input.productImages.length)+(input.style==="九宫格生视频"?"\n若最后一张图为3×3九宫格，则仅作为分镜顺序和构图参考，依次将面板拍成全屏视频；禁止直接输出九宫格拼图或同时展示多个面板。其余图片为产品外观参考。":""),ratio:input.aspectRatio,resolution:"480p",duration:input.duration,images:input.productImages.map(i=>i.dataUrl)});
     const raw=await upstream({key:provider.apiKey,base:process.env.GRSAI_BASE_URL||"https://grsaiapi.com"},"/v1/api/generate",payload);
     if(!raw.id)throw Error("GrsAI 未返回任务ID，请核对后台，勿盲目重试");
     return {taskId:raw.id,provider:provider.key,raw};
@@ -354,7 +354,9 @@ function shouldRetryWithoutDuration(raw: unknown) {
 }
 
 function getProviderConfig(provider?: VideoProvider) {
-  return providerConfigs[provider || defaultProvider] || providerConfigs.moyu;
+  const selected=provider || defaultProvider;
+  if(!selected.startsWith("grsai"))return providerConfigs["grsai-h3"];
+  return providerConfigs[selected] || providerConfigs["grsai-h3"];
 }
 
 function assertConfigured(provider: ProviderConfig) {

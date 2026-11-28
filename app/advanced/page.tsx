@@ -425,7 +425,7 @@ export default function Home() {
         body: JSON.stringify({
           workflow: "image-to-video",
           referenceMode: "upload",
-          productImages: await prepareAssetsForApi(nineGridImages),
+          productImages: await prepareAssetsForApi(nineGridStoryboard ? [...nineGridImages.slice(0,5),nineGridStoryboard] : nineGridImages),
           imagePrompts: nineGridImages.map((image, index) => ({
             name: image.name,
             prompt: index === 0 ? videoPrompt : `第 ${index + 1} 张补充角度图，仅用于保持产品多角度外观、结构、材质和细节一致。`
@@ -466,7 +466,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          productImages: await prepareAssetsForApi(nineGridImages),
+          productImages: await prepareAssetsForApi(nineGridStoryboard ? [...nineGridImages.slice(0,5),nineGridStoryboard] : nineGridImages),
           productName: nineGridProductName,
           sellingPoints: nineGridSellingPoints,
           aspectRatio: nineGridAspectRatio
@@ -1937,7 +1937,7 @@ function TaskResult({ task, onRefresh }: { task: TaskState; onRefresh: () => voi
       {stalledTaskMessage(task) ? <p className="notice">{stalledTaskMessage(task)}</p> : null}
       {task.videoUrl ? (
         <>
-          <video className="video resultVideo" src={proxiedVideoUrl(task.videoUrl)} controls playsInline />
+          <video className="video resultVideo" src={task.videoUrl} controls playsInline />
           <a className="downloadButton subtleDownload" href={proxiedVideoUrl(task.videoUrl)} target="_blank" rel="noreferrer">
             打开完整视频
           </a>
@@ -1999,7 +1999,7 @@ function ProductVideoResult({
               </div>
               <p>{task.prompt}</p>
               {task.error ? <p className="error">{task.error}</p> : null}
-              {task.videoUrl ? <video className="segmentPreviewVideo" src={proxiedVideoUrl(task.videoUrl)} controls playsInline /> : null}
+              {task.videoUrl ? <video className="segmentPreviewVideo" src={task.videoUrl} controls playsInline /> : null}
             </article>
           );
         })}
