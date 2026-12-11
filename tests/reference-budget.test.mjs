@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {referenceBudget} from '../lib/reference-budget.mjs';
+test('products plus frames never exceed nine',()=>{for(let n=1;n<=7;n++){const p=Array.from({length:n},(_,i)=>'p'+i),f=Array.from({length:12},(_,i)=>'f'+i),r=referenceBudget(p,f);assert.equal(r.allImages.length,9);assert.deepEqual(r.allImages.slice(-n),p);assert.equal(r.referenceFrames[0],'f0');assert.equal(r.referenceFrames.at(-1),'f11')}});
+test('no frames and invalid products',()=>{assert.deepEqual(referenceBudget(['p']).allImages,['p']);assert.throws(()=>referenceBudget([]));assert.throws(()=>referenceBudget(Array(8).fill('p')))});
