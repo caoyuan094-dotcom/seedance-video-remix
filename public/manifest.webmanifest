@@ -1,7 +1,7 @@
 {
-  "name": "会议记录台",
-  "short_name": "会议记录",
-  "description": "一个录音按钮完成会议记录和 AI 总结",
+  "name": "视频复刻工厂",
+  "short_name": "视频复刻",
+  "description": "一个录音按钮完成视频复刻和 AI 总结",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
